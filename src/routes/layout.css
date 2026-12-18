@@ -1,0 +1,161 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/geologica/full.css';
+
+/* Design tokens: see DESIGN.md. Use as Tailwind classes: bg-hall, text-dim, border-line… */
+@theme {
+	--font-sans: 'Geologica Variable', ui-sans-serif, system-ui, sans-serif;
+
+	/* Hall: the dark room the works are screened in. */
+	--color-hall: #16121f;
+	--color-seat: #211b2c;
+	--color-line: #3a3249;
+	/* Screen light: text. */
+	--color-screen: #f2eff8;
+	--color-dim: #a7a0b8;
+	/* The Zero Bounce dot: the only accent of the studio itself. */
+	--color-visit: #8b70ff;
+	--color-visit-fill: #5a3ff0;
+	--color-visit-hover: #6a51f5;
+	--color-on-visit: #ffffff;
+
+	--container-site: 1360px;
+
+	--text-xs: 0.8125rem;
+	--text-xs--line-height: 1.45;
+	--text-sm: 0.9375rem;
+	--text-sm--line-height: 1.5;
+	--text-base: 1.0625rem;
+	--text-base--line-height: 1.6;
+	--text-lg: 1.25rem;
+	--text-lg--line-height: 1.5;
+	--text-xl: 1.625rem;
+	--text-xl--line-height: 1.3;
+	--text-2xl: 2.25rem;
+	--text-2xl--line-height: 1.15;
+	--text-3xl: 3.25rem;
+	--text-3xl--line-height: 1.08;
+	--text-4xl: 4.75rem;
+	--text-4xl--line-height: 1.02;
+
+	/* Spring stand-in for large surfaces (better-motion). */
+	--ease-screen: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/*
+ * The page takes the palette of the work in the middle of the reel (src/lib/theme.ts).
+ * Registered colours, so a change of theme blends instead of jumping.
+ */
+@property --color-hall {
+	syntax: '<color>';
+	inherits: true;
+	initial-value: #16121f;
+}
+@property --color-seat {
+	syntax: '<color>';
+	inherits: true;
+	initial-value: #211b2c;
+}
+@property --color-line {
+	syntax: '<color>';
+	inherits: true;
+	initial-value: #3a3249;
+}
+@property --color-screen {
+	syntax: '<color>';
+	inherits: true;
+	initial-value: #f2eff8;
+}
+@property --color-dim {
+	syntax: '<color>';
+	inherits: true;
+	initial-value: #a7a0b8;
+}
+@property --color-visit {
+	syntax: '<color>';
+	inherits: true;
+	initial-value: #8b70ff;
+}
+@property --color-visit-fill {
+	syntax: '<color>';
+	inherits: true;
+	initial-value: #5a3ff0;
+}
+@property --color-visit-hover {
+	syntax: '<color>';
+	inherits: true;
+	initial-value: #6a51f5;
+}
+@property --color-on-visit {
+	syntax: '<color>';
+	inherits: true;
+	initial-value: #ffffff;
+}
+
+@layer base {
+	html {
+		background: var(--color-hall);
+		color: var(--color-screen);
+		font-family: var(--font-sans);
+		color-scheme: dark;
+		-webkit-font-smoothing: antialiased;
+		-moz-osx-font-smoothing: grayscale;
+		-webkit-tap-highlight-color: transparent;
+		scroll-padding-top: 5.5rem;
+		text-size-adjust: 100%;
+	}
+	body {
+		min-height: 100dvh;
+		font-size: var(--text-base);
+		line-height: var(--text-base--line-height);
+	}
+	h1,
+	h2,
+	h3 {
+		font-weight: 300;
+		letter-spacing: -0.02em;
+		text-wrap: balance;
+		overflow-wrap: break-word;
+	}
+	p {
+		text-wrap: pretty;
+	}
+	a,
+	button {
+		touch-action: manipulation;
+	}
+	::selection {
+		background: var(--color-visit-fill);
+		color: var(--color-on-visit);
+	}
+	:focus-visible {
+		outline: 2px solid var(--color-visit);
+		outline-offset: 3px;
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		html {
+			scroll-behavior: smooth;
+			transition-property:
+				--color-hall, --color-seat, --color-line, --color-screen, --color-dim, --color-visit,
+				--color-visit-fill, --color-visit-hover, --color-on-visit;
+			transition-duration: 700ms;
+			transition-timing-function: ease-out;
+		}
+	}
+}
+
+@layer components {
+	/* Display headlines: the sharp cut of Geologica, light weight. */
+	.display {
+		font-weight: 300;
+		font-variation-settings: 'SHRP' 60;
+		letter-spacing: -0.03em;
+	}
+}
+
+/* Back from a work's site: only the projector is visible until it lands (see app.html). */
+html.returning body {
+	visibility: hidden;
+}
+html.returning .projector {
+	visibility: visible;
+}

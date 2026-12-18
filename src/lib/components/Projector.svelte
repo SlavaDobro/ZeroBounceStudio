@@ -91,8 +91,10 @@
 				duration + 90
 			);
 		}
-		// If the site takes a while to answer, say what is happening.
-		setTimeout(() => (slow = true), 700);
+		// If the site takes a while to answer, say what is happening…
+		const t = setTimeout(() => (slow = true), 700);
+		// …but not when «Назад» brings this page back from the browser's cache.
+		addEventListener('pagehide', () => (clearTimeout(t), (slow = false)), { once: true });
 		location.assign(href);
 	}
 

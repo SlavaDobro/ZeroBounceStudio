@@ -1,46 +1,61 @@
 <!--
-	Version 2 of the works: the works' sites, as a phone shows their first screen, on the inside of a
-	drum, one panel per work, with its name and trade under it.
-	The panels stand side by side on a flat band; a strip `d` px from the middle of the window turns
-	by d/R towards the middle and comes d²/2R closer (R(1 − cos θ)), so the band reads as the
-	inside of a cylinder of radius R, seen through a short perspective: the strips at the edges
-	swell and swing in.
+	Version 2 of the works, after kargo-studio.com/works: tall panels on the inside of a drum, each
+	the middle of a work's first screen on a computer (its desktop screenshot, cover, top centre),
+	one panel per work, with its name and trade under it.
+	The panels stand side by side on a flat band; a panel `d` px from the middle of the window turns
+	by d/R towards the middle and comes R(1 − cos(d/R)) closer, so the band reads as the inside of a
+	cylinder of radius R seen through a short perspective: the panels at the edges swell and swing in.
 	The band drifts left on its own; the wheel spins it either way, a drag pulls it, a fling keeps
-	going. A click on a strip opens that work's site. Focus or hover on a name in the list below turns
-	the drum to that work. Reduced motion: no drift, no momentum; dragging and the wheel still move it.
+	going. Focus or hover on a name in the list below turns the drum to that work.
+	Click on a panel, wherever it is: it straightens out where it stands while the others fade, then
+	the projector grows it to the whole window, showing the rest of that first screen, and the browser
+	opens the site. «Назад» shrinks the window back into the same panel, which bends back into the drum.
+	Reduced motion: no drift, no momentum, no bending; dragging and the wheel still move it, the
+	projector cross-fades.
 -->
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { works } from '#lib/content/works.ts';
+	import { trackViewport } from '#lib/viewport.svelte.ts';
+	import Projector from './Projector.svelte';
 
-	type Strip = { src: string; work: number };
-	/** One panel per work: the first screen of its site on a phone. */
-	const strips: Strip[] = works.map((w, work) => ({ src: w.shot.mobile, work }));
+	type Panel = { src: string; work: number };
+	/** One panel per work: its first screen on a computer. */
+	const strips: Panel[] = works.map((w, work) => ({ src: w.shot.desktop, work }));
 	const S = strips.length;
 
 	const DRIFT = -28; // px/s, the band's own slow turn to the left
-	const RATIO = 390 / 844; // panel width / height: a phone's first screen
-	const GAP = 0.06; // space between panels, share of a panel's width
+	const RATIO = 0.26; // panel width / height, close to the reference's 180×775
+	const GAP = 0.055; // space between panels, share of a panel's width
+	const FLAT = 0.26; // s, the clicked panel straightening out before it grows
+	const KEY = 'zbs:v2'; // where the drum stood when a site was opened, for «Назад»
 
 	let stage = $state<HTMLElement>();
 	let W = $state(0);
 	let H = $state(0);
-	const ph = $derived(Math.min(H * 0.78, W * 1.35));
+	/** Panels fill the height between the header (TOP) and the captions over the list of works
+	 * (the list's measured height and room for a two-line caption), centred in that space. */
+	const TOP = 78;
+	const CAPTION = 58;
+	let barH = $state(56);
+	const ph = $derived(Math.max(240, Math.min(H - TOP - barH - CAPTION, W * 1.8)));
 	const pw = $derived(ph * RATIO);
 	const step = $derived(pw * (1 + GAP));
-	/** The drum's radius and the eye's distance, both from the window's width (as measured on the reference). */
+	/** The drum's radius and the eye's distance, from the window's width (as on the reference). */
 	const R = $derived(Math.max(W * 2, 1100));
 	const P = $derived(Math.max(W * 0.52, 560));
-	/** Enough copies of the strips to go round the window with room to spare. */
+	/** Enough copies of the panels to go round the window with room to spare. */
 	const copies = $derived(step ? Math.max(1, Math.ceil((W * 1.4 + step * 4) / (S * step))) : 1);
 	const slots = $derived(Array.from({ length: S * copies }, (_, k) => k));
 
 	const panels: HTMLElement[] = $state([]);
+	let projector = $state<ReturnType<typeof Projector>>();
 	let current = $state(0);
 	let playing = $state(true);
 	let motionOk = $state(true);
 	let dragging = $state(false);
-	let leaving = $state(false);
+	/** The panel being opened (or landed back into), and how straight it is: 0 bent, 1 flat. */
+	let opened = $state<number | null>(null);
 
 	// Motion state: plain variables, written every frame without re-rendering.
 	let offset = 0;
@@ -48,6 +63,8 @@
 	let auto = 1; // share of the drift: eases to 0 while a name is hovered or focused
 	let hold = false;
 	let seek: number | null = null;
+	let flat = 0;
+	let flatTo = 0;
 
 	const mod = (a: number, n: number) => ((a % n) + n) % n;
 	/** Distance of slot `k`'s middle from the middle of the window, on the flat band. */
@@ -55,6 +72,7 @@
 		const L = S * copies * step;
 		return mod(k * step + offset + L / 2, L) - L / 2;
 	};
+	const ease = (x: number) => 1 - Math.pow(1 - x, 3);
 
 	function render() {
 		let best = Infinity;
@@ -63,9 +81,10 @@
 			const el = panels[k];
 			if (!el) continue;
 			const d = slotD(k);
-			const t = d / R;
-			const z = R * (1 - Math.cos(t));
-			// Seen through the perspective, the strip grows by P / (P − z): past the window's edge, skip it.
+			const bend = k === opened ? 1 - ease(flat) : 1;
+			const t = (d / R) * bend;
+			const z = R * (1 - Math.cos(d / R)) * bend;
+			// Seen through the perspective, the panel grows by P / (P − z): past the window's edge, skip it.
 			const grow = P / Math.max(P - z, 1);
 			const off = z > P * 0.9 || Math.abs(d) * grow - pw * grow > W / 2 + 40;
 			if (off) {
@@ -80,9 +99,9 @@
 	}
 
 	function frame(dt: number) {
-		const target = playing && motionOk && !hold && seek === null ? 1 : 0;
+		const target = playing && motionOk && !hold && seek === null && opened === null ? 1 : 0;
 		auto += (target - auto) * (1 - Math.exp(-dt * 3));
-		if (!dragging) {
+		if (!dragging && opened === null) {
 			if (seek !== null) {
 				const d = seek - offset;
 				offset += motionOk ? d * (1 - Math.exp(-dt * 6)) : d;
@@ -91,6 +110,11 @@
 			offset += (DRIFT * auto + vi) * dt;
 			vi *= Math.exp(-dt * 2.4);
 			if (Math.abs(vi) < 2) vi = 0;
+		}
+		if (flat !== flatTo) {
+			const k = motionOk ? dt / FLAT : 1;
+			flat = flatTo > flat ? Math.min(flatTo, flat + k) : Math.max(flatTo, flat - k);
+			if (flat === flatTo) settled?.();
 		}
 		render();
 	}
@@ -101,7 +125,7 @@
 		const dt = last ? Math.min((t - last) / 1000, 0.05) : 1 / 60;
 		last = t;
 		frame(dt);
-		const still = auto < 0.001 && vi === 0 && seek === null && !dragging;
+		const still = auto < 0.001 && vi === 0 && seek === null && !dragging && flat === flatTo;
 		raf = still ? 0 : requestAnimationFrame(loop);
 		if (!raf) last = 0;
 	}
@@ -109,8 +133,20 @@
 		if (!raf) raf = requestAnimationFrame(loop);
 	}
 
-	/** Bring the nearest strip of work `w` to the middle. */
+	/** Bend the opened panel to `to` (1 flat, 0 back into the drum); resolves when it is there. */
+	let settled: (() => void) | null = null;
+	function bendTo(to: number) {
+		flatTo = to;
+		return new Promise<void>((r) => {
+			settled = () => ((settled = null), r());
+			if (flat === flatTo) settled();
+			else start();
+		});
+	}
+
+	/** Bring the nearest panel of work `w` to the middle. */
 	function turnTo(w: number) {
+		if (opened !== null) return;
 		let best = Infinity;
 		let to = offset;
 		for (const k of slots) {
@@ -127,6 +163,7 @@
 	function onWheel(e: WheelEvent) {
 		if (e.ctrlKey) return; // pinch zoom stays the browser's
 		e.preventDefault();
+		if (opened !== null) return;
 		const px = e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? W : 1;
 		const delta = (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * px;
 		seek = null;
@@ -142,7 +179,7 @@
 	let samples: { t: number; x: number }[] = [];
 
 	function onDown(e: PointerEvent) {
-		if (e.button !== 0 || leaving) return;
+		if (e.button !== 0 || opened !== null) return;
 		down = true;
 		moved = false;
 		startX = lastX = e.clientX;
@@ -176,16 +213,60 @@
 		start();
 	}
 
-	/** A click on a strip opens its work's site; the end of a drag is not a click. */
-	function open(k: number) {
+	// --- Open a work, and come back --------------------------------------------------------------
+	const shotOf = (k: number) => panels[k]?.querySelector<HTMLElement>('.shot') ?? undefined;
+
+	/** A click on a panel opens its work's site from where the panel stands; a drag is not a click. */
+	async function open(k: number) {
 		if (moved) return void (moved = false);
+		if (opened !== null || !projector) return;
 		const w = works[strips[k % S].work];
-		leaving = true;
-		setTimeout(() => location.assign(w.url), motionOk ? 220 : 0);
+		vi = 0;
+		seek = null;
+		opened = k;
+		sessionStorage.setItem(KEY, JSON.stringify({ offset, k }));
+		await bendTo(1);
+		const shot = shotOf(k);
+		if (shot) projector.launch(w, shot, w.url);
+		else location.assign(w.url);
+	}
+
+	/** Back from a site: the window shrinks into the panel it was opened from, which bends back. */
+	async function landOn(slug: string | null) {
+		const saved = JSON.parse(sessionStorage.getItem(KEY) ?? 'null') as {
+			offset: number;
+			k: number;
+		} | null;
+		const i = works.findIndex((w) => w.slug === slug);
+		if (i < 0 || !saved || !projector) {
+			projector?.close();
+			opened = null;
+			flat = flatTo = 0;
+			return;
+		}
+		offset = saved.offset;
+		opened = saved.k;
+		flat = flatTo = 1;
+		vi = 0;
+		seek = null;
+		render();
+		await projector.land(works[i], () => {
+			render();
+			return shotOf(saved.k);
+		});
+		await bendTo(0);
+		opened = null;
+		sessionStorage.removeItem(KEY);
+		start();
+	}
+
+	function reveal() {
+		document.documentElement.classList.remove('returning');
 	}
 
 	onMount(() => {
 		if (!stage) return;
+		trackViewport();
 		const node = stage;
 		const rm = matchMedia('(prefers-reduced-motion: reduce)');
 		const setMotion = () => {
@@ -203,23 +284,39 @@
 		ro.observe(node);
 		// Wheel must be non-passive to keep the page from scrolling under the drum.
 		node.addEventListener('wheel', onWheel, { passive: false });
-		// «Назад» from a work's site brings the page back from the cache with the fade still on.
-		const back = (e: PageTransitionEvent) => {
-			if (e.persisted) leaving = false;
+
+		// «Назад» from a work's site: the page comes from the browser cache with the projector open…
+		const onShow = (e: PageTransitionEvent) => {
+			if (e.persisted && projector?.isOpen()) landOn(projector.launchedSlug());
 		};
-		addEventListener('pageshow', back);
+		addEventListener('pageshow', onShow);
+		// …or is loaded again: app.html already hid the page, the projector takes over from here.
+		const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming;
+		const slug = projector?.launchedSlug() ?? null;
+		if (slug && nav?.type === 'back_forward') {
+			// Wait for the panels to be sized before shrinking into one.
+			new Promise((r) => setTimeout(r, 80)).then(() => landOn(slug)).finally(reveal);
+			setTimeout(reveal, 1500);
+		} else {
+			sessionStorage.removeItem('zbs:launched');
+			sessionStorage.removeItem(KEY);
+			reveal();
+		}
+
 		start();
 		return () => {
 			ro.disconnect();
 			node.removeEventListener('wheel', onWheel);
 			rm.removeEventListener('change', setMotion);
-			removeEventListener('pageshow', back);
+			removeEventListener('pageshow', onShow);
 			cancelAnimationFrame(raf);
 		};
 	});
 </script>
 
-<div class="drum" class:leaving>
+<Projector bind:this={projector} onshown={reveal} />
+
+<div class="drum" class:opening={opened !== null}>
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<div
 		class="stage reel"
@@ -227,6 +324,7 @@
 		bind:this={stage}
 		style:--pw="{pw}px"
 		style:--ph="{ph}px"
+		style:--cy="{TOP + ph / 2}px"
 		style:--persp="{P}px"
 		onpointerdown={onDown}
 		onpointermove={onMove}
@@ -237,7 +335,7 @@
 		{#each slots as k (k)}
 			{@const s = strips[k % S]}
 			<!-- svelte-ignore a11y_click_events_have_key_events -->
-			<div class="panel" bind:this={panels[k]} onclick={() => open(k)}>
+			<div class="panel" class:open={k === opened} bind:this={panels[k]} onclick={() => open(k)}>
 				<div class="shot">
 					<img src={s.src} alt="" draggable="false" decoding="async" />
 				</div>
@@ -249,7 +347,7 @@
 		{/each}
 	</div>
 
-	<div class="bar">
+	<div class="bar" bind:clientHeight={barH}>
 		<ul class="index" aria-label="Работы">
 			{#each works as w, i (w.slug)}
 				<li>
@@ -276,22 +374,15 @@
 </div>
 
 <style>
+	/* The drum fills the window behind the header; the list of works sits on its lower edge. */
 	.drum {
-		display: grid;
-		grid-template-rows: minmax(0, 1fr) auto;
-		height: 100%;
-	}
-	@media (prefers-reduced-motion: no-preference) {
-		.drum {
-			transition: opacity 220ms ease-out;
-		}
-	}
-	.drum.leaving {
-		opacity: 0;
+		position: fixed;
+		inset: 0;
 	}
 
 	.stage {
-		position: relative;
+		position: absolute;
+		inset: 0;
 		overflow: hidden;
 		perspective: var(--persp);
 		touch-action: pan-y;
@@ -304,7 +395,7 @@
 	}
 	.panel {
 		position: absolute;
-		top: 47%;
+		top: var(--cy);
 		left: 50%;
 		width: var(--pw);
 		margin: calc(var(--ph) / -2) 0 0 calc(var(--pw) / -2);
@@ -322,14 +413,25 @@
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
-		object-position: top;
+		/* The same crop as the projector's first frame: the opening grows out of it seamlessly. */
+		object-position: top center;
 		-webkit-user-drag: none;
+	}
+	/* While a panel opens, the rest of the drum steps back. */
+	.panel {
+		transition: opacity 260ms ease-out;
+	}
+	.opening .panel:not(.open) {
+		opacity: 0.2;
+	}
+	.opening .cap {
+		opacity: 0;
 	}
 	@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
 		.shot img {
 			transition: scale 300ms ease-out;
 		}
-		.stage:not(.dragging) .panel:hover img {
+		.drum:not(.opening) .stage:not(.dragging) .panel:hover img {
 			scale: 1.05;
 		}
 	}
@@ -352,21 +454,23 @@
 		font-size: var(--text-sm);
 	}
 
+	/* The list of works over the drum's lower edge: a fade keeps it readable over the captions of
+	   the swollen edge panels. Full width, text on the site's container edges. */
 	.bar {
+		position: absolute;
+		inset: auto 0 0;
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
 		justify-content: space-between;
 		gap: 0.25rem 1.5rem;
-		width: 100%;
-		max-width: var(--container-site);
-		margin-inline: auto;
-		padding: 0.5rem max(1rem, env(safe-area-inset-right)) max(0.75rem, env(safe-area-inset-bottom))
+		padding: 1.5rem max(1rem, env(safe-area-inset-right)) max(0.75rem, env(safe-area-inset-bottom))
 			max(1rem, env(safe-area-inset-left));
+		background: linear-gradient(to top, var(--color-hall) 60%, transparent);
 	}
 	@media (min-width: 640px) {
 		.bar {
-			padding-inline: 2.5rem;
+			padding-inline: max(2.5rem, calc((100% - var(--container-site)) / 2 + 2.5rem));
 		}
 	}
 	@media (max-width: 639px) {

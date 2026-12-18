@@ -34,10 +34,10 @@
 	let W = $state(0);
 	let H = $state(0);
 	/** The stage starts at the header's lower edge (`top`, measured). Panels fill the height
-	 * between it (with a little AIR) and the captions over the list of works (the list's measured
-	 * height and room for a two-line caption), centred in that space. */
+	 * between it (with a little AIR) and the list of works (its measured height and a little room
+	 * for the swollen edge panels), centred in that space. The captions sit on the panels. */
 	const AIR = 16;
-	const CAPTION = 58;
+	const CAPTION = 20;
 	let top = $state(74);
 	let barH = $state(56);
 	const ph = $derived(Math.max(220, Math.min(H - AIR - barH - CAPTION, W * 1.8)));
@@ -371,7 +371,6 @@
 				</div>
 				<p class="cap">
 					<span class="cap-name">{works[s.work].name}</span>
-					<span>{works[s.work].kind}</span>
 				</p>
 			</div>
 		{/each}
@@ -490,8 +489,9 @@
 		left: 50%;
 		width: var(--pw);
 		margin: calc(var(--ph) / -2) 0 0 calc(var(--pw) / -2);
-		transform-style: preserve-3d;
 		backface-visibility: hidden;
+		/* The caption's blend reads only the panel's own picture. */
+		isolation: isolate;
 		cursor: pointer;
 	}
 	.shot {
@@ -526,23 +526,41 @@
 			scale: 1.05;
 		}
 	}
+	/* Only the name, across the middle of its panel, in negative (as kargo's menu over its drum): white
+	   with the difference blend, so it is dark over light screens and light over dark ones. */
 	.cap {
+		position: absolute;
+		inset: 50% 0 auto;
+		translate: 0 -50%;
 		display: grid;
-		gap: 0.15rem;
+		gap: 0.2rem;
 		margin: 0;
-		padding-top: 0.75rem;
-		font-size: var(--text-xs);
-		line-height: 1.3;
-		color: var(--color-dim);
+		padding-inline: 0.5rem;
+		color: #fff;
+		mix-blend-mode: difference;
+		text-align: center;
+		line-height: 1.2;
+		pointer-events: none;
+		transition: opacity 260ms ease-out;
 	}
+	/* Narrow panels: the name wraps rather than gets cut, balanced over two lines at most. */
 	.cap span {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
 		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
+		text-wrap: balance;
 	}
 	.cap-name {
-		color: var(--color-screen);
-		font-size: var(--text-sm);
+		font-size: var(--text-xl);
+		font-weight: 600;
+		letter-spacing: -0.01em;
+	}
+	@media (max-width: 639px) {
+		.cap-name {
+			font-size: var(--text-base);
+		}
 	}
 
 	/* The list of works over the drum's lower edge: a fade keeps it readable over the captions of

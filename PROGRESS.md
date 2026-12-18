@@ -1,5 +1,9 @@
 # PROGRESS
 
+## 2026-12-18 — опубликовано на GitHub Pages
+
+- Репозиторий SlavaDobro/ZeroBounceStudio, первый коммит от имени SlavaDobro, Pages из GitHub Actions. Адрес: https://slavadobro.github.io/ZeroBounceStudio/. В Contributors только SlavaDobro. Папка `.claude/` в `.gitignore`.
+
 ## 2026-12-18 — курсор в цветах темы
 
 - `Cursor.svelte`: свой курсор вместо системного, только для мыши (`hover: hover` и `pointer: fine`). Цвет — `--color-visit`, поэтому меняется вместе с темой работы. Точка 10 px; над ссылками и кнопками кольцо 36 px; над лентой точка и подпись «Открыть сайт» (перенесена из `Reel.svelte`); при перетаскивании точка крупнее; при нажатии сжимается. Над проектором скрыт. На телефоне и без JS остаётся системный курсор. При reduced motion без анимации размеров.

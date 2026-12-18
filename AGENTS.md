@@ -8,3 +8,4 @@
 - Внутренние ссылки только через `link()`.
 - Без разрешения пользователя нельзя: создавать репозиторий на GitHub, пушить в `main` (публикует GitHub Pages), выкладывать на хостинг, добавлять работы, которых пользователь не называл (сейчас разрешены: brobobber, transoff, Novozhilova, ne-son, slavadobro.ru).
 - Коммиты от имени пользователя, без упоминаний Claude.
+- Репозиторий: github.com/SlavaDobro/ZeroBounceStudio. Пуш в `main` сразу публикует сайт на https://slavadobro.github.io/ZeroBounceStudio/ (GitHub Pages из Actions), поэтому пушить только по просьбе пользователя.

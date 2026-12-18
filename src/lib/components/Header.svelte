@@ -1,8 +1,11 @@
 <script lang="ts">
 	import { site } from '#lib/config/site.ts';
+	import { page } from '$app/state';
 	import { link } from '#lib/link.ts';
 
 	const nav = [{ label: 'Работы', href: '/#works' }];
+	/** Two versions of the works: the reel on the home page and the drum on /v2/. */
+	const v2 = $derived(page.route.id === '/v2');
 </script>
 
 <header class="bar">
@@ -11,12 +14,17 @@
 			<span class="word">Zer<span class="o" aria-hidden="true"><i></i></span> Bounce</span>
 			<span class="studio">Studio</span>
 		</a>
-		<nav class="nav" aria-label="Разделы">
-			{#each nav as item (item.href)}
-				<a href={link(item.href)}>{item.label}</a>
-			{/each}
-		</nav>
-		<a class="cta" href={site.telegram} rel="noopener">Обсудить проект</a>
+		{#if !v2}
+			<nav class="nav" aria-label="Разделы">
+				{#each nav as item (item.href)}
+					<a href={link(item.href)}>{item.label}</a>
+				{/each}
+			</nav>
+		{/if}
+		<a class="version" href={link(v2 ? '/' : '/v2/')}>{v2 ? '1 версия' : '2 версия'}</a>
+		<a class="cta" href={site.telegram} rel="noopener">
+			<span class="long">Обсудить проект</span><span class="short">Написать</span>
+		</a>
 	</div>
 </header>
 
@@ -84,7 +92,7 @@
 	/* Narrow phones: «Studio» goes under the name so the button fits. */
 	@media (max-width: 419px) {
 		.inner {
-			gap: 0.75rem;
+			gap: 0.5rem;
 		}
 		.logo {
 			flex-direction: column;
@@ -114,6 +122,44 @@
 	@media (min-width: 900px) {
 		.nav {
 			display: flex;
+		}
+	}
+	/* Switch between the two versions of the site: quieter than the main button. */
+	.version {
+		flex-shrink: 0;
+		padding: 0.6rem 1rem;
+		border: 1px solid var(--color-line);
+		border-radius: 999px;
+		color: var(--color-screen);
+		font-size: var(--text-sm);
+		text-decoration: none;
+		white-space: nowrap;
+		transition:
+			border-color 150ms ease-out,
+			scale 150ms ease-out;
+	}
+	.version:active {
+		scale: 0.96;
+	}
+	@media (hover: hover) {
+		.version:hover {
+			border-color: var(--color-dim);
+		}
+	}
+	.short {
+		display: none;
+	}
+	/* Narrow phones: logo, version switch and the main button on one line. */
+	@media (max-width: 419px) {
+		.version,
+		.cta {
+			padding-inline: 0.85rem;
+		}
+		.long {
+			display: none;
+		}
+		.short {
+			display: inline;
 		}
 	}
 	.cta {

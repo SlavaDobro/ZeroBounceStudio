@@ -1,5 +1,5 @@
 <!--
-	The studio name set huge, with the «o» of Zero drawn like the logo's: a ring in the text colour
+	The studio name set huge in a book serif (Tinos, a Times-style face), with the «o» of Zero drawn like the logo's: a ring in the text colour
 	with the theme-coloured dot inside. It is a ball: on load it drops into its place and bounces
 	a few times, losing energy on each hit. It can be grabbed and thrown; it bounces off the floor,
 	the sides of the hero and the ceiling, squashing on impact, then rolls smoothly back home.
@@ -7,6 +7,7 @@
 	Reduced motion: the ball simply sits in the word and does not move.
 -->
 <script lang="ts">
+	import '@fontsource/tinos/latin-400.css';
 	import { onMount } from 'svelte';
 
 	let ball = $state<HTMLElement>();
@@ -189,21 +190,21 @@
 	.mark {
 		display: flex;
 		flex-wrap: wrap;
-		column-gap: 0.2em;
+		column-gap: 0.17em;
 		margin: 0;
-		font-size: min(15.6vw, 14rem);
-		font-weight: 300;
-		font-variation-settings: 'SHRP' 60;
-		line-height: 0.86;
-		letter-spacing: -0.045em;
+		font-family: 'Tinos', 'Times New Roman', serif;
+		font-size: min(16.4vw, 15rem);
+		font-weight: 400;
+		line-height: 0.9;
+		letter-spacing: -0.02em;
 		white-space: nowrap;
 		user-select: none;
 	}
 	@media (max-width: 639px) {
 		.mark {
 			flex-direction: column;
-			font-size: 25vw;
-			line-height: 0.9;
+			font-size: 27vw;
+			line-height: 0.92;
 		}
 	}
 	/* Flex, so the markup's whitespace never opens a gap between «Zer» and the ball. */
@@ -211,12 +212,13 @@
 		display: flex;
 		align-items: baseline;
 	}
-	/* Same size as the lower-case letters, sitting on the baseline. */
+	/* A round letter of its own: half again the height of the lower-case letters, centred on them,
+	   so it dips below the baseline a little like a big «o». */
 	.ball {
 		display: inline-block;
-		width: 0.53em;
-		height: 0.53em;
-		margin-inline: 0.06em 0.02em;
+		width: 0.6em;
+		height: 0.6em;
+		margin: 0 0.03em -0.09em 0.03em;
 		touch-action: none;
 	}
 	.ball.alive {
@@ -233,16 +235,16 @@
 		display: block;
 		width: 100%;
 		height: 100%;
-		border: 0.056em solid currentColor;
+		border: 0.046em solid currentColor;
 		border-radius: 50%;
 		transform-origin: 50% 100%;
 	}
-	/* The logo's dot: a third of the ring, in the theme colour. */
+	/* The logo's dot: under a third of the ring, in the theme colour. */
 	.body i {
 		position: absolute;
 		inset: 0;
-		width: 0.17em;
-		height: 0.17em;
+		width: 0.18em;
+		height: 0.18em;
 		margin: auto;
 		border-radius: 50%;
 		background: var(--color-visit);

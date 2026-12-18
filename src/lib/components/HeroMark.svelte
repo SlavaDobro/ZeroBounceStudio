@@ -1,7 +1,8 @@
 <!--
-	The studio name set huge, with the «o» of Zero as a ball in the theme colour.
-	On load the ball falls into its place and lands dead: no rebound, only a short squash.
-	It can be grabbed and thrown; it falls back, again without bouncing, and rolls home.
+	The studio name set huge, with the «o» of Zero drawn like the logo's: a ring in the text colour
+	with the theme-coloured dot inside. It is a ball: on load it drops into its place and bounces
+	a few times, losing energy on each hit. It can be grabbed and thrown; it bounces off the floor,
+	the sides of the hero and the ceiling, squashing on impact, then rolls smoothly back home.
 	Purely decorative (aria-hidden): the page heading is the h1 below it.
 	Reduced motion: the ball simply sits in the word and does not move.
 -->
@@ -13,8 +14,11 @@
 	let alive = $state(false);
 
 	const G = 5200; // px/s², fall
-	const HOME = 8; // rad/s, critically damped roll home: no overshoot
+	const HOME = 6; // rad/s, critically damped roll home: no overshoot
 	const AIR = 0.6; // 1/s, horizontal drag in flight
+	const FLOOR = 0.52; // share of speed kept after hitting the floor
+	const WALL = 0.6; // … after hitting a side or the ceiling
+	const SETTLE = 480; // px/s: a slower hit on the floor stops the bouncing
 
 	let x = 0;
 	let y = 0; // ≤ 0, offset above the baseline
@@ -32,13 +36,25 @@
 		ball?.style.setProperty('transform', `translate3d(${x}px, ${y}px, 0)`);
 	}
 
-	function land() {
-		y = 0;
-		vy = 0;
-		body?.animate([{ scale: '1.16 0.8' }, { scale: '1 1' }], {
-			duration: 260,
+	/** Squash on impact, along the axis of the hit, scaled by its speed. */
+	function squash(side: 'bottom' | 'top' | 'left' | 'right', speed: number) {
+		const k = Math.min(Math.abs(speed) / 2600, 1) * 0.22;
+		if (!body || k < 0.02) return;
+		const flat = side === 'bottom' || side === 'top';
+		body.style.transformOrigin = flat
+			? `50% ${side === 'top' ? 0 : 100}%`
+			: `${side === 'left' ? 0 : 100}% 50%`;
+		body.animate([{ scale: flat ? `${1 + k} ${1 - k}` : `${1 - k} ${1 + k}` }, { scale: '1 1' }], {
+			duration: 120 + k * 600,
 			easing: 'cubic-bezier(0.2, 0, 0, 1)'
 		});
+	}
+
+	/** A critically damped spring overshoots only when it starts towards home faster than HOME·x:
+	 * cap that speed, so the ball always comes to rest in its slot without rolling past it. */
+	function startRoll() {
+		if (vx * x < 0 && Math.abs(vx) > HOME * Math.abs(x)) vx = -HOME * x;
+		mode = 'roll';
 	}
 
 	function measure() {
@@ -59,19 +75,31 @@
 		const dt = last ? Math.min((t - last) / 1000, 0.04) : 1 / 60;
 		last = t;
 		if (mode === 'fall') {
-			// Free flight: it keeps its throw, and walls or the ceiling stop it dead, never bounce it.
 			vy += G * dt;
 			y += vy * dt;
-			if (y < box.minY) [y, vy] = [box.minY, 0];
 			vx *= Math.exp(-dt * AIR);
 			x += vx * dt;
-			if (x !== clampX(x)) [x, vx] = [clampX(x), 0];
+			if (y < box.minY) {
+				squash('top', vy);
+				[y, vy] = [box.minY, -vy * WALL];
+			}
+			if (x < box.minX || x > box.maxX) {
+				squash(x < box.minX ? 'left' : 'right', vx);
+				[x, vx] = [clampX(x), -vx * WALL];
+			}
 			if (y >= 0) {
-				land();
-				mode = 'roll';
+				squash('bottom', vy);
+				y = 0;
+				if (vy < SETTLE) {
+					vy = 0;
+					startRoll();
+				} else {
+					vy = -vy * FLOOR;
+					vx *= 0.7;
+				}
 			}
 		} else if (mode === 'roll') {
-			// On the ground: rolls back into the word along a critically damped spring.
+			// On the ground: rolls smoothly back into the word, a critically damped spring.
 			const a = -HOME * HOME * x - 2 * HOME * vx;
 			vx += a * dt;
 			x += vx * dt;
@@ -114,7 +142,8 @@
 		const cap = (v: number) => Math.max(-2400, Math.min(2400, v));
 		vx = dt > 0.008 ? cap((e.clientX - a.x) / dt) : 0;
 		vy = dt > 0.008 ? cap((e.clientY - a.y) / dt) : 0;
-		mode = y < 0 ? 'fall' : 'roll';
+		if (y < 0) mode = 'fall';
+		else startRoll();
 		run();
 	}
 
@@ -150,7 +179,7 @@
 			onpointerup={onUp}
 			onpointercancel={onUp}
 		>
-			<span class="body" bind:this={body}></span>
+			<span class="body" bind:this={body}><i></i></span>
 		</span>
 	</span>
 	<span class="word">Bounce</span>
@@ -177,8 +206,10 @@
 			line-height: 0.9;
 		}
 	}
+	/* Flex, so the markup's whitespace never opens a gap between «Zer» and the ball. */
 	.word {
-		display: block;
+		display: flex;
+		align-items: baseline;
 	}
 	/* Same size as the lower-case letters, sitting on the baseline. */
 	.ball {
@@ -198,11 +229,22 @@
 		}
 	}
 	.body {
+		position: relative;
 		display: block;
 		width: 100%;
 		height: 100%;
+		border: 0.056em solid currentColor;
+		border-radius: 50%;
+		transform-origin: 50% 100%;
+	}
+	/* The logo's dot: a third of the ring, in the theme colour. */
+	.body i {
+		position: absolute;
+		inset: 0;
+		width: 0.17em;
+		height: 0.17em;
+		margin: auto;
 		border-radius: 50%;
 		background: var(--color-visit);
-		transform-origin: 50% 100%;
 	}
 </style>

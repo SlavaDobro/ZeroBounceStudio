@@ -25,7 +25,7 @@
 			if (!t || t.closest('.projector')) return 'hidden';
 			const reel = t.closest('.reel');
 			if (reel) return reel.classList.contains('dragging') ? 'drag' : 'reel';
-			if (t.closest('a, button, [role="button"], label')) return 'link';
+			if (t.closest('a, button, [role="button"], label, [data-cursor="ring"]')) return 'link';
 			return 'dot';
 		};
 		const move = (e: PointerEvent) => {

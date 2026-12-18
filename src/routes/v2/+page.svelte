@@ -7,7 +7,7 @@
 
 <Seo
 	title="Работы — Zero Bounce Studio"
-	description="Сайты, которые сделала Zero Bounce Studio: Brobobber, Трансофф, Марина Finance, Не сон."
+	description="Сайты, которые сделала Zero Bounce Studio: Brobobber, Трансофф, Марина Finance, Не сон, ИмиджЛаб и Cvetland."
 />
 
 <div class="screen">

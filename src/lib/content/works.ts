@@ -29,6 +29,16 @@ import novozhilovaReel from '#lib/assets/works/novozhilova-reel.webp';
 import novozhilovaReel800 from '#lib/assets/works/novozhilova-reel-800.webp';
 import nesonReel from '#lib/assets/works/ne-son-reel.webp';
 import nesonReel800 from '#lib/assets/works/ne-son-reel-800.webp';
+import ilabDesktop from '#lib/assets/works/ilab-clinic-desktop.webp';
+import ilabDesktop720 from '#lib/assets/works/ilab-clinic-desktop-720.webp';
+import ilabMobile from '#lib/assets/works/ilab-clinic-mobile.webp';
+import ilabReel from '#lib/assets/works/ilab-clinic-reel.webp';
+import ilabReel800 from '#lib/assets/works/ilab-clinic-reel-800.webp';
+import cvetlandDesktop from '#lib/assets/works/cvetland-desktop.webp';
+import cvetlandDesktop720 from '#lib/assets/works/cvetland-desktop-720.webp';
+import cvetlandMobile from '#lib/assets/works/cvetland-mobile.webp';
+import cvetlandReel from '#lib/assets/works/cvetland-reel.webp';
+import cvetlandReel800 from '#lib/assets/works/cvetland-reel-800.webp';
 import reelScreens from '#lib/assets/works/reel.json';
 import type { Theme } from '#lib/theme.ts';
 
@@ -171,5 +181,59 @@ export const works: Work[] = [
 			light: true
 		},
 		reel: { image: nesonReel, imageSmall: nesonReel800, screen: reelScreens['ne-son'] }
+	},
+	{
+		slug: 'ilab-clinic',
+		name: 'ИмиджЛаб',
+		kind: 'Медицинский центр в Нижнем Новгороде',
+		year: 2026,
+		url: 'https://slavadobro.github.io/ilab-clinic/',
+		shot: {
+			desktop: ilabDesktop,
+			desktopSmall: ilabDesktop720,
+			mobile: ilabMobile,
+			bg: '#fafafb'
+		},
+		glow: '#c9d6ff',
+		theme: {
+			hall: '#f1f3f9',
+			seat: '#ffffff',
+			line: '#c9d0e2',
+			screen: '#141b38',
+			dim: '#5b6378',
+			visit: '#1d48f0',
+			visitFill: '#1d48f0',
+			visitHover: '#1539c9',
+			onVisit: '#ffffff',
+			light: true
+		},
+		reel: { image: ilabReel, imageSmall: ilabReel800, screen: reelScreens['ilab-clinic'] }
+	},
+	{
+		slug: 'cvetland',
+		name: 'Cvetland',
+		kind: 'Доставка цветов в Астане',
+		year: 2026,
+		url: 'https://slavadobro.github.io/cvetland/',
+		shot: {
+			desktop: cvetlandDesktop,
+			desktopSmall: cvetlandDesktop720,
+			mobile: cvetlandMobile,
+			bg: '#3f1f27'
+		},
+		glow: '#e8b9c0',
+		theme: {
+			hall: '#f5efe6',
+			seat: '#fbf8f3',
+			line: '#d6c6b4',
+			screen: '#241418',
+			dim: '#5c4a4d',
+			visit: '#6b1a2b',
+			visitFill: '#6b1a2b',
+			visitHover: '#2e0b14',
+			onVisit: '#fbf8f3',
+			light: true
+		},
+		reel: { image: cvetlandReel, imageSmall: cvetlandReel800, screen: reelScreens['cvetland'] }
 	}
 ];

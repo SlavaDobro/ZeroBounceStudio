@@ -15,6 +15,10 @@
 -->
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { logos } from '#lib/content/logos.ts';
+	import '@fontsource-variable/saira/standard.css';
+	import '@fontsource/yeseva-one/latin-400.css';
+	import '@fontsource/yeseva-one/cyrillic-400.css';
 	import { works } from '#lib/content/works.ts';
 	import { trackViewport } from '#lib/viewport.svelte.ts';
 	import Projector from './Projector.svelte';
@@ -364,13 +368,27 @@
 	>
 		{#each slots as k (k)}
 			{@const s = strips[k % S]}
+			{@const logo = logos[works[s.work].slug]}
 			<!-- svelte-ignore a11y_click_events_have_key_events -->
 			<div class="panel" class:open={k === opened} bind:this={panels[k]} onclick={() => open(k)}>
 				<div class="shot">
 					<img src={s.src} alt="" draggable="false" decoding="async" />
 				</div>
 				<p class="cap">
-					<span class="cap-name">{works[s.work].name}</span>
+					<span class="plate" style:background={logo.plate}>
+						{#if 'src' in logo}
+							<img
+								class="logo"
+								src={logo.src}
+								alt=""
+								draggable="false"
+								style:--lh="{logo.height}px"
+								style:--ratio={logo.ratio}
+							/>
+						{:else}
+							<span class="word {logo.look}">{logo.text}</span>
+						{/if}
+					</span>
 				</p>
 			</div>
 		{/each}
@@ -526,40 +544,67 @@
 			scale: 1.05;
 		}
 	}
-	/* Only the name, across the middle of its panel, in negative (as kargo's menu over its drum): white
-	   with the difference blend, so it is dark over light screens and light over dark ones. */
+	/* The name across the middle of its panel as the work's own site shows it: its logo, or the
+	   name in its font, on a plate of that site's header colour, so it reads over any screenshot. */
 	.cap {
 		position: absolute;
 		inset: 50% 0 auto;
 		translate: 0 -50%;
-		display: grid;
-		gap: 0.2rem;
+		display: flex;
+		justify-content: center;
 		margin: 0;
-		padding-inline: 0.5rem;
-		color: #fff;
-		mix-blend-mode: difference;
-		text-align: center;
-		line-height: 1.2;
 		pointer-events: none;
 		transition: opacity 260ms ease-out;
 	}
-	/* Narrow panels: the name wraps rather than gets cut, balanced over two lines at most. */
-	.cap span {
-		display: -webkit-box;
-		-webkit-box-orient: vertical;
-		-webkit-line-clamp: 2;
-		line-clamp: 2;
-		overflow: hidden;
-		text-wrap: balance;
+	.plate {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		max-width: calc(var(--pw) - 1rem);
+		padding: 0.7rem 0.9rem;
+		border-radius: 0.5rem;
+		/* A faint light rim keeps a dark plate apart from a dark screenshot. */
+		box-shadow:
+			inset 0 0 0 1px rgb(255 255 255 / 0.14),
+			0 1px 2px rgb(0 0 0 / 0.3),
+			0 10px 28px rgb(0 0 0 / 0.35);
 	}
-	.cap-name {
-		font-size: var(--text-xl);
-		font-weight: 600;
-		letter-spacing: -0.01em;
+	.logo {
+		display: block;
+		width: min(calc(var(--lh) * var(--ratio)), calc(var(--pw) - 2.8rem));
+		height: auto;
+		-webkit-user-drag: none;
+	}
+	.word {
+		display: block;
+		text-align: center;
+		text-wrap: balance;
+		line-height: 1.05;
+	}
+	/* Brobobber's header: Saira, extra bold and wide, in capitals. */
+	.brobobber {
+		font-family: 'Saira Variable', sans-serif;
+		font-weight: 800;
+		font-stretch: 118%;
+		text-transform: uppercase;
+		letter-spacing: 0.04em;
+		font-size: min(1.3rem, calc(var(--pw) / 8.5));
+		color: #ebebea;
+	}
+	/* Марина Finance: Yeseva One, white on the site's red. */
+	.marina {
+		font-family: 'Yeseva One', Georgia, serif;
+		font-size: min(1.5rem, calc(var(--pw) / 7));
+		color: #fff;
 	}
 	@media (max-width: 639px) {
-		.cap-name {
-			font-size: var(--text-base);
+		.plate {
+			max-width: calc(var(--pw) - 0.5rem);
+			padding: 0.45rem 0.5rem;
+			border-radius: 0.375rem;
+		}
+		.logo {
+			width: min(calc(var(--lh) * var(--ratio) * 0.7), calc(var(--pw) - 1.5rem));
 		}
 	}
 

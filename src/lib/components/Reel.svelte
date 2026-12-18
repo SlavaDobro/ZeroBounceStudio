@@ -18,9 +18,18 @@
 	/** Drift speed, px/s (negative: the band moves left). */
 	const DRIFT = -36;
 
+	/**
+	 * `room`: height the reel and its caption row may take (the page fits on one screen);
+	 * `gap`: the page's spacing, used above and below the band.
+	 */
+	let { room = Infinity, gap = 32 }: { room?: number; gap?: number } = $props();
+
 	let W = $state(0);
-	const pw = $derived(W < 768 ? W * 0.88 : Math.min(820, Math.max(420, W * 0.38)));
-	const ph = $derived(pw * 0.75);
+	let footH = $state(48);
+	/** Panel width from the window's width, then shrunk if the height does not fit. */
+	const pwW = $derived(W < 768 ? W * 0.88 : Math.min(820, Math.max(420, W * 0.38)));
+	const ph = $derived(Math.max(160, Math.min(pwW * 0.75, room - footH - 2 * gap)));
+	const pw = $derived(ph / 0.75);
 	/** Room above and below the band for the pinch. */
 	const pad = $derived(ph * 0.25);
 	const copies = $derived(pw ? Math.ceil((W + 2 * pw) / (N * pw)) : 2);
@@ -315,6 +324,7 @@
 	bind:clientWidth={W}
 	style:height="{ph}px"
 	style:--pad="{pad}px"
+	style:--gap="{gap}px"
 	onpointerdown={onDown}
 	onpointermove={onMove}
 	onpointerup={onUp}
@@ -364,7 +374,7 @@
 	{/each}
 </div>
 
-<div class="foot">
+<div class="foot" bind:clientHeight={footH}>
 	<p class="now">
 		<span class="name">{works[current].name}</span>
 		{works[current].kind}, {works[current].year}
@@ -385,7 +395,8 @@
 	.reel {
 		position: relative;
 		width: 100%;
-		margin-block: calc(var(--pad) * 0.6);
+		/* The page's spacing above and below; the pinch may spill into it while flung. */
+		margin-block: var(--gap);
 		/* Panels leave sideways; the pinch may grow past the band vertically. */
 		overflow-x: clip;
 		overflow-y: visible;
@@ -432,6 +443,7 @@
 		pointer-events: none;
 	}
 	.foot {
+		width: 100%;
 		max-width: var(--container-site);
 		margin-inline: auto;
 		padding-inline: max(1rem, env(safe-area-inset-left));

@@ -193,7 +193,7 @@
 		column-gap: 0.17em;
 		margin: 0;
 		font-family: 'Tinos', 'Times New Roman', serif;
-		font-size: min(16.4vw, 15rem);
+		font-size: min(16.4vw, 15rem, 24svh);
 		font-weight: 400;
 		line-height: 0.9;
 		letter-spacing: -0.02em;
@@ -203,7 +203,7 @@
 	@media (max-width: 639px) {
 		.mark {
 			flex-direction: column;
-			font-size: 27vw;
+			font-size: min(27vw, 12svh);
 			line-height: 0.92;
 		}
 	}

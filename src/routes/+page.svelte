@@ -4,24 +4,35 @@
 	import Reel from '#lib/components/Reel.svelte';
 	import Cursor from '#lib/components/Cursor.svelte';
 	import HeroMark from '#lib/components/HeroMark.svelte';
+
+	/** The whole page is one screen: the name, the reel and its caption share the window's height
+	 * with one spacing step between them (a little over 3% of the height, 16–40 px). */
+	let screenH = $state(0);
+	let mainH = $state(0);
+	let heroH = $state(0);
+	const gap = $derived(Math.round(Math.min(40, Math.max(16, screenH * 0.035))));
+	/** Height left for the reel and its caption under the name. */
+	const room = $derived(mainH && heroH ? mainH - heroH - gap : Infinity);
 </script>
 
 <Seo title="Zero Bounce Studio — сайты для компаний" />
 
-<a class="skip" href="#main">Перейти к содержимому</a>
-<Header />
-<Cursor />
+<div class="screen" bind:clientHeight={screenH} style:--gap="{gap}px">
+	<a class="skip" href="#main">Перейти к содержимому</a>
+	<Header />
+	<Cursor />
 
-<main id="main">
-	<section class="hero wrap">
-		<div class="enter"><HeroMark /></div>
-		<h1 class="sr-only">Zero Bounce Studio: делаем сайты, с&nbsp;которых не&nbsp;уходят</h1>
-	</section>
+	<main id="main" bind:clientHeight={mainH}>
+		<section class="hero wrap" bind:clientHeight={heroH}>
+			<div class="enter"><HeroMark /></div>
+			<h1 class="sr-only">Zero Bounce Studio: делаем сайты, с&nbsp;которых не&nbsp;уходят</h1>
+		</section>
 
-	<section id="works" class="section" aria-label="Работы">
-		<Reel />
-	</section>
-</main>
+		<section id="works" aria-label="Работы">
+			<Reel {room} {gap} />
+		</section>
+	</main>
+</div>
 
 <style>
 	.skip {
@@ -50,15 +61,27 @@
 		}
 	}
 
-	/* The name over the reel: both on the first screen, so the name takes the colours of the work
-	   in the middle of the reel together with the rest of the page. */
-	.hero {
-		padding-block: 6rem 0;
+	/* One screen, nothing to scroll: header, the name, then the reel takes the rest. */
+	.screen {
+		display: grid;
+		grid-template-rows: auto minmax(0, 1fr);
+		height: 100svh;
+		height: 100dvh;
+		overflow: hidden;
 	}
-	@media (max-width: 639px) {
-		.hero {
-			padding-top: 4.5rem;
-		}
+	/* The name, the reel and its caption one spacing step apart; when the reel is narrower than the
+	   height allows (phones), the block sits in the middle and the spare height goes above and below. */
+	main {
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		min-height: 0;
+	}
+	.hero {
+		padding-top: var(--gap);
+	}
+	#works {
+		padding-bottom: var(--gap);
 	}
 	.sr-only {
 		position: absolute;
@@ -81,17 +104,5 @@
 			filter: blur(4px);
 			translate: 0 12px;
 		}
-	}
-
-	.section {
-		padding-block: 5rem;
-	}
-	@media (min-width: 1024px) {
-		.section {
-			padding-block: 8rem;
-		}
-	}
-	#works {
-		padding-top: 2rem;
 	}
 </style>

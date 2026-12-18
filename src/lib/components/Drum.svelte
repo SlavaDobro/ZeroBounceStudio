@@ -33,12 +33,19 @@
 	let stage = $state<HTMLElement>();
 	let W = $state(0);
 	let H = $state(0);
-	/** Panels fill the height between the header (TOP) and the captions over the list of works
-	 * (the list's measured height and room for a two-line caption), centred in that space. */
-	const TOP = 78;
+	/** The stage starts at the header's lower edge (`top`, measured). Panels fill the height
+	 * between it (with a little AIR) and the captions over the list of works (the list's measured
+	 * height and room for a two-line caption), centred in that space. */
+	const AIR = 16;
 	const CAPTION = 58;
+	let top = $state(74);
 	let barH = $state(56);
-	const ph = $derived(Math.max(240, Math.min(H - TOP - barH - CAPTION, W * 1.8)));
+	const ph = $derived(Math.max(220, Math.min(H - AIR - barH - CAPTION, W * 1.8)));
+	/** The rail on the header's lower edge: one tick per panel, the logo's ball rolling on it. */
+	const TICK = 44;
+	let rail = $state<HTMLElement>();
+	let railBall = $state<HTMLElement>();
+	let railR = 9;
 	const pw = $derived(ph * RATIO);
 	const step = $derived(pw * (1 + GAP));
 	/** The drum's radius and the eye's distance, from the window's width (as on the reference). */
@@ -96,6 +103,10 @@
 			if (Math.abs(d) < best) [best, mid] = [Math.abs(d), k % S];
 		}
 		if (strips[mid].work !== current) current = strips[mid].work;
+		// The rail runs with the drum, a tick per panel; the ball stays over the middle and rolls.
+		const rx = (offset * TICK) / step;
+		if (rail) rail.style.backgroundPosition = `0 100%, ${rx}px 100%`;
+		if (railBall) railBall.style.rotate = `${rx / railR}rad`;
 	}
 
 	function frame(dt: number) {
@@ -224,6 +235,8 @@
 		vi = 0;
 		seek = null;
 		opened = k;
+		// The header rolls up into the drum while the panel straightens out (Header.svelte).
+		document.documentElement.dataset.drum = 'open';
 		sessionStorage.setItem(KEY, JSON.stringify({ offset, k }));
 		await bendTo(1);
 		const shot = shotOf(k);
@@ -242,8 +255,10 @@
 			projector?.close();
 			opened = null;
 			flat = flatTo = 0;
+			delete document.documentElement.dataset.drum;
 			return;
 		}
+		document.documentElement.dataset.drum = 'open';
 		offset = saved.offset;
 		opened = saved.k;
 		flat = flatTo = 1;
@@ -256,6 +271,8 @@
 		});
 		await bendTo(0);
 		opened = null;
+		// …and once the panel is back in the drum, the header drops back down.
+		delete document.documentElement.dataset.drum;
 		sessionStorage.removeItem(KEY);
 		start();
 	}
@@ -282,6 +299,13 @@
 		};
 		const ro = new ResizeObserver(size);
 		ro.observe(node);
+		// The header's height: the stage starts under it, the rail runs along its lower edge.
+		const header = document.querySelector<HTMLElement>('header.bar');
+		const hro = new ResizeObserver(() => {
+			if (header) top = header.offsetHeight;
+			if (railBall) railR = railBall.offsetWidth / 2 || 9;
+		});
+		if (header) hro.observe(header);
 		// Wheel must be non-passive to keep the page from scrolling under the drum.
 		node.addEventListener('wheel', onWheel, { passive: false });
 
@@ -306,6 +330,8 @@
 		start();
 		return () => {
 			ro.disconnect();
+			hro.disconnect();
+			delete document.documentElement.dataset.drum;
 			node.removeEventListener('wheel', onWheel);
 			rm.removeEventListener('change', setMotion);
 			removeEventListener('pageshow', onShow);
@@ -316,7 +342,11 @@
 
 <Projector bind:this={projector} onshown={reveal} />
 
-<div class="drum" class:opening={opened !== null}>
+<div class="drum" class:opening={opened !== null} style:--top="{top}px">
+	<div class="rail" aria-hidden="true">
+		<span class="rail-line" bind:this={rail}></span>
+		<span class="rail-ball" bind:this={railBall}><i></i></span>
+	</div>
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<div
 		class="stage reel"
@@ -324,7 +354,7 @@
 		bind:this={stage}
 		style:--pw="{pw}px"
 		style:--ph="{ph}px"
-		style:--cy="{TOP + ph / 2}px"
+		style:--cy="{AIR + ph / 2}px"
 		style:--persp="{P}px"
 		onpointerdown={onDown}
 		onpointermove={onMove}
@@ -374,15 +404,22 @@
 </div>
 
 <style>
-	/* The drum fills the window behind the header; the list of works sits on its lower edge. */
+	/* The drum fills the window; the list of works sits on its lower edge. It is over the header's
+	   layer (it holds the rail on the header's edge) but lets clicks through except where it draws. */
 	.drum {
 		position: fixed;
 		inset: 0;
+		z-index: 51;
+		pointer-events: none;
 	}
-
+	.stage,
+	.bar {
+		pointer-events: auto;
+	}
+	/* The stage starts at the header's lower edge: the panels never slide under it. */
 	.stage {
 		position: absolute;
-		inset: 0;
+		inset: var(--top) 0 0;
 		overflow: hidden;
 		perspective: var(--persp);
 		touch-action: pan-y;
@@ -392,6 +429,60 @@
 	}
 	.stage.dragging {
 		cursor: grabbing;
+	}
+	/* The header's lower edge as the drum's rail: a hairline with a tick per panel that runs with
+	   the drum, fading out at the sides, and the logo's ball rolling on it over the middle. */
+	.rail {
+		position: absolute;
+		inset-inline: 0;
+		top: calc(var(--top) - 6px);
+		z-index: 2;
+		height: 6px;
+	}
+	/* The line and ticks fade out at the sides (the mask would clip the ball, so it is apart). */
+	.rail-line {
+		position: absolute;
+		inset: 0;
+		background:
+			linear-gradient(var(--color-line), var(--color-line)) 0 100% / 100% 1px no-repeat,
+			repeating-linear-gradient(to right, var(--color-line) 0 1px, transparent 1px 44px) 0 100% /
+				100% 5px repeat-x;
+		mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
+	}
+	.rail-ball {
+		position: absolute;
+		left: 50%;
+		bottom: 1px;
+		width: 18px;
+		height: 18px;
+		margin-left: -9px;
+		border: 2px solid var(--color-screen);
+		border-radius: 50%;
+		background: var(--color-hall);
+	}
+	/* The dot sits off the centre so the rolling shows. */
+	.rail-ball i {
+		position: absolute;
+		top: 2px;
+		left: 50%;
+		width: 5px;
+		height: 5px;
+		margin-left: -2.5px;
+		border-radius: 50%;
+		background: var(--color-visit);
+	}
+	@media (max-width: 639px) {
+		.rail-ball {
+			width: 14px;
+			height: 14px;
+			margin-left: -7px;
+		}
+		.rail-ball i {
+			top: 1.5px;
+			width: 4px;
+			height: 4px;
+			margin-left: -2px;
+		}
 	}
 	.panel {
 		position: absolute;

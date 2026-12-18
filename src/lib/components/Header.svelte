@@ -37,6 +37,23 @@
 		backdrop-filter: blur(14px);
 		-webkit-backdrop-filter: blur(14px);
 	}
+	/* /v2/: while a work opens, the header rolls up and away into the drum (Drum.svelte sets
+	   html[data-drum]); when the panel is back in the drum, it drops down with a small bounce. */
+	@media (prefers-reduced-motion: no-preference) {
+		.bar {
+			transform-origin: 50% 0;
+			transition:
+				transform 560ms cubic-bezier(0.34, 1.45, 0.64, 1),
+				opacity 240ms ease-out;
+		}
+		:global(html[data-drum='open']) .bar {
+			opacity: 0;
+			transform: perspective(700px) rotateX(-88deg);
+			transition:
+				transform 280ms cubic-bezier(0.32, 0.72, 0, 1),
+				opacity 200ms ease-in 80ms;
+		}
+	}
 	.inner {
 		display: flex;
 		align-items: center;
